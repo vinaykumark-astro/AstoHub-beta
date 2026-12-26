@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#b45309" />
+  <title>Jyotish Hub v0.0.1-beta — Vedic &amp; KP Astrology PWA</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS: Night Mode (default) & Day Mode
+    ===================================================================== */
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-alt: #1a2642;
+      --border: #2a3958;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --success: #10b981;
+      --info: #38bdf8;
+      --cell-bg: #10192c;
+      --lagna-bg: rgba(245, 158, 11, 0.15);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    body.day-mode {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #d97706;
+      --accent-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --success: #059669;
+      --info: #0284c7;
+      --cell-bg: #f8fafc;
+      --lagna-bg: rgba(217, 119, 6, 0.14);
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Kannada", "Noto Sans Tamil", "Noto Sans Telugu", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.75rem;
+    }
+
+    /* Sticky Top Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      box-shadow: var(--shadow);
+    }
+
+    .header-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 800;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+
+    .brand-badge {
+      font-size: 0.68rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .ctrl-select, .ctrl-btn {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 0.45rem;
+      padding: 0.34rem 0.6rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); }
+    .ctrl-btn.primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+    .ctrl-btn.success { background: var(--success); color: #0b1120; border-color: var(--success); }
+    .ctrl-btn.danger { background: var(--danger); color: #ffffff; border-color: var(--danger); }
+
+    .tab-bar {
+      display: flex;
+      gap: 0.35rem;
+      overflow-x: auto;
+      padding-bottom: 0.1rem;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      padding: 0.36rem 0.72rem;
+      border-radius: 0.5rem;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Birth Details Card */
+    .birth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      margin-bottom: 0.85rem;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .birth-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.6rem;
+      padding: 0.85rem;
+    }
+    .birth-card.collapsed .birth-form { display: none; }
+    .birth-toggle-bar {
+      width: 100%;
+      background: var(--surface-alt);
+      border: none;
+      border-top: 1px solid var(--border);
+      padding: 0.55rem 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      cursor: pointer;
+      color: var(--text);
+      text-align: left;
+      font-family: inherit;
+    }
+    .birth-summary-title {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .birth-summary-line { font-size: 0.8rem; color: var(--text-muted); }
+
+    /* Cards, Grids, Tables */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 0.9rem;
+      margin-bottom: 0.85rem;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+    }
+
+    .save-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      margin-bottom: 0.65rem;
+    }
+    .save-hint strong { color: var(--accent); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.85rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.6rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.55rem; }
+
+    .field { display: flex; flex-direction: column; gap: 0.2rem; }
+    .field label { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
+    .field input, .field select, .field textarea {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 0.45rem;
+      padding: 0.42rem 0.55rem;
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+    .field textarea { min-height: 60px; resize: vertical; }
+    .row-flex { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+
+    .stat-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      padding: 0.55rem 0.7rem;
+    }
+    .stat-label { font-size: 0.67rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 0.9rem; font-weight: 700; color: var(--text); margin-top: 0.12rem; }
+
+    .table-wrap { overflow-x: auto; width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    th, td { border: 1px solid var(--border); padding: 0.4rem 0.5rem; text-align: left; white-space: nowrap; }
+    th { background: var(--surface-alt); color: var(--accent); font-weight: 700; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.12rem 0.42rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+    .badge-amber { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+    .badge-green { background: rgba(16, 185, 129, 0.16); color: var(--success); border: 1px solid var(--success); }
+    .badge-red { background: rgba(239, 68, 68, 0.16); color: var(--danger); border: 1px solid var(--danger); }
+    .badge-blue { background: rgba(56, 189, 248, 0.16); color: var(--info); border: 1px solid var(--info); }
+
+    /* South Indian 4x4 Chart Grid */
+    .south-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, minmax(74px, auto));
+      border: 2px solid var(--accent);
+      border-radius: 0.5rem;
+      overflow: hidden;
+      background: var(--border);
+      gap: 1px;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .south-cell {
+      background: var(--cell-bg);
+      padding: 0.28rem;
+      display: flex;
+      flex-direction: column;
+      min-height: 76px;
+    }
+    .south-cell.is-lagna { background: var(--lagna-bg); }
+    .south-center {
+      grid-column: 2 / span 2;
+      grid-row: 2 / span 2;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.5rem;
+    }
+    .cell-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+    }
+    .sav-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 0 3px;
+      font-size: 0.6rem;
+      font-weight: 700;
+    }
+    .cell-planets { display: flex; flex-wrap: wrap; gap: 0.18rem; font-size: 0.72rem; font-weight: 700; }
+    .pl-chip { padding: 0.08rem 0.28rem; border-radius: 4px; background: rgba(148, 163, 184, 0.16); color: var(--text); }
+    .pl-chip.transit { border: 1px dashed var(--info); color: var(--info); }
+
+    /* Circular Panchang Wheel */
+    .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
+    .wheel-svg { width: 100%; max-width: 360px; height: auto; }
+    @keyframes blinkDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .blink-dot { animation: blinkDot 1.2s infinite; }
+
+    .ref-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.4rem; }
+    .ref-item { font-size: 0.73rem; padding: 0.35rem 0.5rem; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 0.45rem; }
+
+    /* 5-Level Vimshottari Dasha Dropdowns */
+    .dasha-node {
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      margin-bottom: 0.35rem;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+    .dasha-node.is-current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft); }
+    .dasha-node.is-current > summary { background: var(--accent-soft); }
+    .dasha-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 0.45rem 0.65rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      color: var(--text);
+      user-select: none;
+    }
+    .dasha-summary::-webkit-details-marker { display: none; }
+    .dasha-caret { display: inline-block; font-size: 0.66rem; color: var(--accent); margin-right: 0.35rem; transition: transform 0.15s ease; }
+    .dasha-node[open] > summary .dasha-caret { transform: rotate(90deg); }
+    .dasha-children { padding: 0.35rem 0.45rem 0.35rem 0.75rem; border-top: 1px solid var(--border); background: var(--surface); }
+    .dasha-leaf {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      padding: 0.32rem 0.55rem;
+      margin-bottom: 0.22rem;
+      border: 1px solid var(--border);
+      border-radius: 0.4rem;
+      font-size: 0.74rem;
+      background: var(--surface-alt);
+    }
+    .dasha-leaf.is-current { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+    .dasha-lv-tag { font-size: 0.64rem; font-weight: 700; padding: 0.06rem 0.32rem; border-radius: 4px; background: rgba(148, 163, 184, 0.18); color: var(--text-muted); margin-right: 0.28rem; }
+    .dasha-dates { color: var(--text-muted); font-size: 0.71rem; font-variant-numeric: tabular-nums; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      z-index: 100;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 0.55rem;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Print Styling */
+    .print-only { display: none; }
+    .print-dasha-table { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-top: 0.35rem; }
+    .print-dasha-table th, .print-dasha-table td { border: 1px solid #64748b; padding: 0.28rem 0.38rem; vertical-align: top; text-align: left; white-space: normal; }
+    .print-dasha-table th { background: #e2e8f0 !important; color: #0f172a !important; font-weight: 700; }
+    .print-dasha-block { break-inside: avoid; page-break-inside: avoid; }
+    .print-bhukti-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.2rem 0.45rem; font-size: 8.8px; line-height: 1.3; }
+    .print-bhukti-item { padding: 0.12rem 0.22rem; border-radius: 3px; border: 1px solid #e2e8f0; }
+    .print-bhukti-item.is-current, .print-dasha-block.is-current td {
+      background: #fef3c7 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; font-size: 11px; }
+      .no-print, .app-header, .birth-toggle-bar, .toast { display: none !important; }
+      .birth-card.collapsed .birth-form { display: grid !important; }
+      .print-only { display: block !important; }
+      #printHeader.print-only, .print-footer.print-only { display: flex !important; justify-content: space-between; align-items: center; }
+      #printHeader { border-bottom: 2px solid #0f172a; padding: 0.35rem 0; margin-bottom: 0.6rem; font-size: 0.75rem; }
+      .print-footer { border-top: 1px solid #94a3b8; padding-top: 0.35rem; margin-top: 0.8rem; font-size: 0.7rem; }
+      body.print-client .practitioner-only { display: none !important; }
+      .card, .birth-card { box-shadow: none !important; border: 1px solid #94a3b8 !important; break-inside: avoid; background: #fff !important; color: #0f172a !important; }
+      .south-grid { border-color: #0f172a !important; }
+      .south-cell, .south-center { background: #fff !important; color: #0f172a !important; }
+      .tab-panel { display: block !important; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="print-client">
+
+  <!-- Print Header -->
+  <div class="print-only" id="printHeader">
+    <div><strong>Jyotish Hub</strong> <span id="printVersionLabel">v0.0.1-beta</span> &bull; Vedic &amp; KP Astrology Report</div>
+    <div id="printMetaTop">Channel: beta | Ayanamsa: Lahiri (Chitra Paksha) | Mode: Client-Safe</div>
+  </div>
+
+  <!-- Sticky Top Header -->
+  <header class="app-header no-print">
+    <div class="header-top-row">
+      <div class="brand">
+        <span>&#10022; Jyotish Hub</span>
+        <span class="brand-badge" id="versionBadge">v0.0.1-beta &bull; beta</span>
+        <span id="engineBadge" class="badge badge-amber" title="Active Ephemeris Engine">Engine: Offline JS (Lahiri)</span>
+      </div>
+      <div class="header-controls">
+        <select id="scriptSelect" class="ctrl-select" aria-label="Script Language">
+          <option value="en">English</option>
+          <option value="kn">ಕನ್ನಡ (KN)</option>
+          <option value="ta">தமிழ் (TA)</option>
+          <option value="te">తెలుగు (TE)</option>
+        </select>
+        <select id="printModeSelect" class="ctrl-select" aria-label="Print Mode">
+          <option value="client">Client-Safe</option>
+          <option value="practitioner">Practitioner</option>
+        </select>
+        <button id="themeToggleBtn" type="button" class="ctrl-btn">☀️ Day</button>
+        <button id="downloadHtmlBtn" type="button" class="ctrl-btn success">⬇️ Download</button>
+        <button id="printBtn" type="button" class="ctrl-btn primary">🖨️ Print / PDF</button>
+      </div>
+    </div>
+    <nav class="tab-bar" aria-label="Main Tabs">
+      <button type="button" class="tab-btn active" data-tab="hub">🏠 Hub</button>
+      <button type="button" class="tab-btn" data-tab="charts">📊 Charts &amp; Ashtakavarga</button>
+      <button type="button" class="tab-btn" data-tab="panchang">🗓️ Daily Panchang</button>
+      <button type="button" class="tab-btn" data-tab="tarabala">⭐ Tara Bala</button>
+      <button type="button" class="tab-btn" data-tab="matchmaking">💞 Match Making</button>
+      <button type="button" class="tab-btn" data-tab="kp">🎯 KP &amp; Prashna</button>
+      <button type="button" class="tab-btn practitioner-only" data-tab="admin">🔐 Audit / Admin</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Birth Details Card -->
+    <section id="birthDetailsCard" class="birth-card">
+      <div class="birth-form">
+        <div class="field">
+          <label for="inputName">Client Name</label>
+          <input id="inputName" type="text" value="Vinay Kumar" />
+        </div>
+        <div class="field">
+          <label for="inputDob">Date of Birth</label>
+          <input id="inputDob" type="date" value="1990-05-15" />
+        </div>
+        <div class="field">
+          <label for="inputTime">Time of Birth (IST)</label>
+          <input id="inputTime" type="time" value="08:30" />
+        </div>
+        <div class="field">
+          <label for="inputPlace">Place / City</label>
+          <input id="inputPlace" type="text" value="Bengaluru, India" />
+        </div>
+        <div class="field">
+          <label for="inputLat">Latitude (°N)</label>
+          <input id="inputLat" type="number" step="0.0001" value="12.9716" />
+        </div>
+        <div class="field">
+          <label for="inputLon">Longitude (°E)</label>
+          <input id="inputLon" type="number" step="0.0001" value="77.5946" />
+        </div>
+        <div class="field">
+          <label for="inputAyanamsa">Ayanamsa</label>
+          <select id="inputAyanamsa">
+            <option value="Lahiri">Lahiri (Chitra Paksha)</option>
+            <option value="KP">KP (Krishnamurti)</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button id="calculateBtn" type="button" class="ctrl-btn primary">Calculate / Update</button>
+        </div>
+      </div>
+      <button id="birthToggleBar" type="button" class="birth-toggle-bar no-print" aria-expanded="true">
+        <div>
+          <div class="birth-summary-title">Birth Details Summary &bull; Lahiri Ayanamsa</div>
+          <div id="birthSummaryLine" class="birth-summary-line">Vinay Kumar &bull; 1990-05-15 &bull; 08:30 &bull; Bengaluru, India</div>
+        </div>
+        <span id="birthChevron" class="badge badge-amber">▲ Collapse</span>
+      </button>
+    </section>
+
+    <!-- TAB 1: HUB -->
+    <section id="tab-hub" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>Profile Vault</span>
+          <span class="badge badge-blue" id="vaultCountBadge">0 Saved</span>
+        </div>
+        <div class="save-hint no-print">
+          <strong>Save Path Tip:</strong> Exported JSON profiles use the <code>Jyotish Hub_</code> prefix. In Chrome/Edge, exporting opens a folder picker so you can create/reuse a <strong>"Jyotish Hub"</strong> folder. For PDFs, click <strong>Print / PDF &rarr; Save as PDF</strong> and select your <strong>"Jyotish Hub"</strong> folder.
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="profileSelect">Saved Profiles</label>
+            <select id="profileSelect"></select>
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <div class="row-flex">
+              <button id="saveProfileBtn" type="button" class="ctrl-btn primary">Save Current</button>
+              <button id="loadProfileBtn" type="button" class="ctrl-btn">Load</button>
+              <button id="deleteProfileBtn" type="button" class="ctrl-btn danger">Delete</button>
+            </div>
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <div class="row-flex">
+              <button id="exportJsonBtn" type="button" class="ctrl-btn">Export JSON</button>
+              <button id="chooseFolderBtn" type="button" class="ctrl-btn">📁 Folder</button>
+              <label class="ctrl-btn" style="display:inline-flex;align-items:center;">
+                Import JSON
+                <input id="importJsonInput" type="file" accept=".json" style="display:none;" />
+              </label>
+            </div>
+          </div>
+        </div>
+        <div id="folderStatusLine" class="birth-summary-line no-print" style="margin-top:0.5rem;">Target folder: Browser Downloads (fallback) &bull; Prefix: Jyotish Hub_</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Natal Chart Details Table</span>
+          <button id="copyWhatsAppBtn" type="button" class="ctrl-btn success no-print">📋 Copy WhatsApp Summary</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Body</th>
+                <th>Sign (Rashi)</th>
+                <th>Degree (DMS)</th>
+                <th>Nakshatra &amp; Pada</th>
+                <th>House</th>
+                <th>Status</th>
+                <th>D9 Navamsha</th>
+              </tr>
+            </thead>
+            <tbody id="hubNatalTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Vimshottari Dasha (5 Levels: MD &rarr; AD &rarr; PD &rarr; SD &rarr; PRD)</span>
+          <span id="dashaCurrentBadge" class="badge badge-amber">Current Dasha</span>
+        </div>
+        <div id="dashaSummaryBar" class="grid-3" style="margin-bottom:0.65rem;"></div>
+        <div id="dashaAccordionContainer" class="no-print"></div>
+        <div id="dashaPrintTableContainer" class="print-only"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Structured Remedies / Upaya (Saved per Profile)</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="remedyMantra">Mantra / Stotra</label>
+            <textarea id="remedyMantra" placeholder="e.g., Vishnu Sahasranama on Thursdays"></textarea>
+          </div>
+          <div class="field">
+            <label for="remedyDaanam">Daanam (Charity)</label>
+            <textarea id="remedyDaanam" placeholder="e.g., Donate yellow gram on Thursdays"></textarea>
+          </div>
+          <div class="field">
+            <label for="remedyVrata">Vrata / Day</label>
+            <textarea id="remedyVrata" placeholder="e.g., Light ghee lamp on Saturdays"></textarea>
+          </div>
+          <div class="field">
+            <label for="remedyCaution">Gemstone / Caution Notes</label>
+            <textarea id="remedyCaution" placeholder="e.g., Ethical note / avoid hasty commitments"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CHARTS & ASHTAKAVARGA -->
+    <section id="tab-charts" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Gochara (Transit) Overlay</span>
+          <div class="row-flex">
+            <label style="font-size:0.78rem;display:flex;align-items:center;gap:0.3rem;cursor:pointer;">
+              <input id="transitToggle" type="checkbox" checked /> Show Transit Overlay (T:)
+            </label>
+            <input id="transitDateInput" type="date" class="ctrl-select" />
+          </div>
+        </div>
+        <div id="transitStatusBar" class="grid-3"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>D1 Rashi Chart (South Indian, SAV Badges)</span>
+            <span class="badge badge-amber" id="d1LagnaBadge">Lagna</span>
+          </div>
+          <div id="d1ChartGrid" class="south-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>D9 Navamsha Chart</span>
+            <span class="badge badge-blue" id="d9LagnaBadge">D9 Lagna</span>
+          </div>
+          <div id="d9ChartGrid" class="south-grid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">12-Bhava Karaka &amp; Standard Parashari Aspect Reference Strip</div>
+        <div id="bhavaRefStrip" class="ref-strip"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DAILY PANCHANG -->
+    <section id="tab-panchang" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>Circular Daily Panchang Wheel (IST &harr; Ghati/Vighati)</span>
+            <div class="row-flex">
+              <button id="liveTickBtn" type="button" class="ctrl-btn success">⏸ Pause Live</button>
+              <button id="nowTickBtn" type="button" class="ctrl-btn">Now</button>
+            </div>
+          </div>
+          <div class="wheel-wrap">
+            <svg id="panchangWheelSvg" class="wheel-svg" viewBox="0 0 360 360" aria-label="Circular Panchang Wheel"></svg>
+            <div style="width:100%;max-width:340px;">
+              <label for="istSlider" style="font-size:0.74rem;color:var(--text-muted);display:flex;justify-content:space-between;">
+                <span>IST Time</span>
+                <strong id="istReadout">08:30:00 IST</strong>
+              </label>
+              <input id="istSlider" type="range" min="0" max="1439" value="510" style="width:100%;" />
+            </div>
+            <div class="row-flex" style="font-size:0.72rem;">
+              <label><input id="arcRahu" type="checkbox" checked /> Rahu</label>
+              <label><input id="arcYama" type="checkbox" checked /> Yamaganda</label>
+              <label><input id="arcGulika" type="checkbox" checked /> Gulika</label>
+              <label><input id="arcBrahma" type="checkbox" checked /> Brahma</label>
+              <label><input id="arcAbhijit" type="checkbox" checked /> Abhijit</label>
+            </div>
+            <div id="wheelReadoutBox" class="grid-3" style="width:100%;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Today's Panchang Summary</div>
+          <div id="todayPanchangGrid" class="grid-2"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">7-Day Panchang Forecast</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th><th>Vara</th><th>Tithi</th><th>Nakshatra</th><th>Yoga</th><th>Karana</th><th>Rahu</th><th>Yamaganda</th><th>Gulika</th>
+              </tr>
+            </thead>
+            <tbody id="sevenDayTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TARA BALA -->
+    <section id="tab-tarabala" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Tara Bala Calculator &amp; Navaka Nakshatra Table</div>
+        <div class="grid-2" style="margin-bottom:0.75rem;">
+          <div class="field">
+            <label for="tbJanmaSelect">Client Janma Nakshatra</label>
+            <select id="tbJanmaSelect"></select>
+          </div>
+          <div class="field">
+            <label for="tbTransitSelect">Transit / Selected Nakshatra</label>
+            <select id="tbTransitSelect"></select>
+          </div>
+        </div>
+        <div id="tbResultBanner" class="stat-box" style="margin-bottom:0.75rem;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Tara Category</th><th>Quality</th><th>Nakshatras in Group</th></tr></thead>
+            <tbody id="tbTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MATCH MAKING -->
+    <section id="tab-matchmaking" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Ashta Kuta Milan (36-Point Match)</div>
+        <div class="grid-4" style="margin-bottom:0.75rem;">
+          <div class="field"><label for="mmGroomNak">Boy Nakshatra</label><select id="mmGroomNak"></select></div>
+          <div class="field"><label for="mmGroomRashi">Boy Rashi</label><select id="mmGroomRashi"></select></div>
+          <div class="field"><label for="mmBrideNak">Girl Nakshatra</label><select id="mmBrideNak"></select></div>
+          <div class="field"><label for="mmBrideRashi">Girl Rashi</label><select id="mmBrideRashi"></select></div>
+        </div>
+        <div id="mmSummaryBanner" class="stat-box" style="margin-bottom:0.75rem;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Kuta</th><th>Max Points</th><th>Scored</th><th>Remark</th></tr></thead>
+            <tbody id="mmTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: KP & PRASHNA -->
+    <section id="tab-kp" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>KP Horary (1–249) &amp; Prashna Chart</span>
+          <button id="savePrashnaBtn" type="button" class="ctrl-btn primary">Save KP # &amp; Query to Profile</button>
+        </div>
+        <div class="grid-3" style="margin-bottom:0.75rem;">
+          <div class="field"><label for="kpNumberInput">KP Horary Number (1–249)</label><input id="kpNumberInput" type="number" min="1" max="249" value="108" /></div>
+          <div class="field"><label for="kpLinkProfileSelect">Link Saved Natal Profile</label><select id="kpLinkProfileSelect"></select></div>
+          <div class="field"><label for="prashnaQuestionInput">Prashna Question</label><input id="prashnaQuestionInput" type="text" placeholder="e.g., Will the new venture succeed?" /></div>
+        </div>
+        <div id="kpLordStrip" class="grid-4"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title"><span>Linked Natal D1</span><span class="badge badge-amber" id="kpLinkedName">Vinay Kumar</span></div><div id="kpNatalGrid" class="south-grid"></div></div>
+        <div class="card"><div class="card-title"><span>KP Prashna Chart</span><span class="badge badge-blue" id="kpHoraryBadge">KP #108</span></div><div id="kpPrashnaGrid" class="south-grid"></div></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: AUDIT / ADMIN -->
+    <section id="tab-admin" class="tab-panel practitioner-only">
+      <div class="card">
+        <div class="card-title">
+          <span>Ephemeris Status &amp; Download / Fallback</span>
+          <span id="epheCardModeBadge" class="badge badge-amber">Built-in / Moshier Fallback</span>
+        </div>
+        <div class="grid-3" style="margin-bottom:0.75rem;">
+          <div class="stat-box">
+            <div class="stat-label">./ephe/sepl_18.se1 (Planets)</div>
+            <div class="stat-value"><span id="epheStatusSepl" class="badge badge-amber">Checking...</span></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">./ephe/semo_18.se1 (Moon)</div>
+            <div class="stat-value"><span id="epheStatusSemo" class="badge badge-amber">Checking...</span></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">./ephe/seas_18.se1 (Asteroids)</div>
+            <div class="stat-value"><span id="epheStatusSeas" class="badge badge-amber">Checking...</span></div>
+          </div>
+        </div>
+        <div class="row-flex" style="margin-bottom:0.75rem;">
+          <div class="field" style="min-width:260px;">
+            <label for="epheEngineModeSelect">Engine Mode</label>
+            <select id="epheEngineModeSelect" class="ctrl-select">
+              <option value="auto">Auto-detect .se1 with Moshier Fallback</option>
+              <option value="moshier">Force Built-in Moshier Fallback</option>
+            </select>
+          </div>
+          <button id="recheckEpheBtn" type="button" class="ctrl-btn primary" style="margin-top:0.95rem;">🔄 Re-check Local ephe/ Files</button>
+        </div>
+        <div class="save-hint">
+          <strong>Download Ephemeris Files (Optional, 1800–2399 CE):</strong> Download <code>sepl_18.se1</code>, <code>semo_18.se1</code>, and <code>seas_18.se1</code> and place them in your <strong><code>ephe/</code></strong> subfolder next to <code>index.html</code>:
+          <div class="row-flex" style="margin-top:0.45rem;">
+            <a href="https://github.com/aloistr/swisseph/tree/master/ephe" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;">↗ GitHub: aloistr/swisseph/ephe</a>
+            <a href="https://www.astro.com/ftp/swisseph/ephe/" target="_blank" rel="noopener noreferrer" class="ctrl-btn" style="text-decoration:none;">↗ Astrodienst FTP: ephe/</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Practitioner Calc Audit &amp; Admin Panel</div>
+        <div id="adminLockBox" class="row-flex">
+          <input id="adminPinInput" type="password" placeholder="Enter PIN (1080)" class="ctrl-select" style="max-width:180px;" />
+          <button id="adminUnlockBtn" type="button" class="ctrl-btn primary">Unlock</button>
+        </div>
+        <div id="adminContent" style="display:none;margin-top:0.75rem;">
+          <div class="grid-3" style="margin-bottom:0.75rem;">
+            <div class="stat-box"><div class="stat-label">App Version</div><div class="stat-value" id="adminVersionVal">v0.0.1-beta</div></div>
+            <div class="stat-box"><div class="stat-label">Saved Profiles</div><div class="stat-value" id="adminProfileCount">0</div></div>
+            <div class="stat-box"><div class="stat-label">Base Path</div><div class="stat-value">/AstoHub-beta/</div></div>
+          </div>
+          <button id="adminResetBtn" type="button" class="ctrl-btn danger">Reset All Saved Profiles</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Print Footer -->
+  <div class="print-only print-footer">
+    <div>Generated by Jyotish Hub v0.0.1-beta (beta) &bull; Lahiri Ayanamsa &bull; Save PDF to "Jyotish Hub" folder</div>
+    <div id="printTimestamp"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    // =====================================================================
+    // VERSION & PWA CONSTANTS
+    // =====================================================================
+    const APP_VERSION = "v0.0.1-beta";
+    const APP_CHANNEL = "beta";
+    const STORAGE_KEY = "jyotish_hub_v001_beta_profiles";
+    const THEME_KEY = "jyotish_hub_v001_beta_theme";
+    const EPHE_MODE_KEY = "jyotish_hub_v001_beta_ephe_mode";
+    const JYOTISH_FOLDER_NAME = "Jyotish Hub";
+    let jyotishDirHandle = null;
+
+    const RASHIS = {
+      en: ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"],
+      kn: ["ಮೇಷ","ವೃಷಭ","ಮಿಥುನ","ಕರ್ಕಾಟಕ","ಸಿಂಹ","ಕನ್ಯಾ","ತುಲಾ","ವೃಶ್ಚಿಕ","ಧನು","ಮಕರ","ಕುಂಭ","ಮೀನ"],
+      ta: ["மேஷம்","ரிஷபம்","மிதுனம்","கடகம்","சிம்மம்","கன்னி","துலாம்","விருச்சிகம்","தனுசு","மகரம்","கும்பம்","மீனம்"],
+      te: ["మేషం","వృషభం","మిథునం","కర్కాటకం","సింహం","కన్య","తుల","వృశ్చికం","ధనుస్సు","మకరం","కుంభం","మీనం"]
+    };
+
+    const NAKSHATRAS = {
+      en: ["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"],
+      kn: ["ಅಶ್ವಿನಿ","ಭರಣಿ","ಕೃತ್ತಿಕಾ","ರೋಹಿಣಿ","ಮೃಗಶಿರಾ","ಆರ್ದ್ರಾ","ಪುನರ್ವಸು","ಪುಷ್ಯ","ಆಶ್ಲೇಷ","ಮಘಾ","ಪೂರ್ವ ಫಲ್ಗುಣಿ","ಉತ್ತರ ಫಲ್ಗುಣಿ","ಹಸ್ತ","ಚಿತ್ರಾ","ಸ್ವಾತಿ","ವಿಶಾಖಾ","ಅನುರಾಧ","ಜ್ಯೇಷ್ಠ","ಮೂಲ","ಪೂರ್ವಾಷಾಢ","ಉತ್ತರಾಷಾಢ","ಶ್ರವಣ","ಧನಿಷ್ಠಾ","ಶತಭಿಷ","ಪೂರ್ವಭಾದ್ರ","ಉತ್ತರಭಾದ್ರ","ರೇವತಿ"],
+      ta: ["அஸ்வினி","பரணி","கார்த்திகை","ரோகிணி","மிருகசீரிடம்","திருவாதிரை","புனர்பூசம்","பூசம்","ஆயில்யம்","மகம்","பூரம்","உத்திரம்","ஹஸ்தம்","சித்திரை","சுவாதி","விசாகம்","அனுஷம்","கேட்டை","மூலம்","பூராடம்","உத்திராடம்","திருவோணம்","அவிட்டம்","சதயம்","பூரட்டாதி","உத்திரட்டாதி","ரேவதி"],
+      te: ["అశ్విని","భరణి","కృత్తిక","రోహిణి","మృగశిర","ఆర్ద్ర","పునర్వసు","పుష్య","ఆశ్లేష","మఘ","పూర్వ ఫల్గుణి","ఉత్తర ఫల్గుణి","హస్త","చిత్త","స్వాతి","విశాఖ","అనురాధ","జ్యేష్ఠ","మూల","పూర్వాషాఢ","ఉత్తరాషాఢ","శ్రవణం","ధనిష్ఠ","శతభిషం","పూర్వాభాద్ర","ఉత్తరాభాద్ర","రేవతి"]
+    };
+
+    const PLANET_NAMES = {
+      en: { La:"Lagna", Su:"Sun", Mo:"Moon", Ma:"Mars", Me:"Mercury", Ju:"Jupiter", Ve:"Venus", Sa:"Saturn", Ra:"Rahu", Ke:"Ketu" },
+      kn: { La:"ಲಗ್ನ", Su:"ಸೂರ್ಯ", Mo:"ಚಂದ್ರ", Ma:"ಮಂಗಳ", Me:"ಬುಧ", Ju:"ಗುರು", Ve:"ಶುಕ್ರ", Sa:"ಶನಿ", Ra:"ರಾಹು", Ke:"ಕೇತು" },
+      ta: { La:"லக்னம்", Su:"சூரியன்", Mo:"சந்திரன்", Ma:"செவ்வாய்", Me:"புதன்", Ju:"குரு", Ve:"சுக்கிரன்", Sa:"சனி", Ra:"ராகு", Ke:"கேது" },
+      te: { La:"లగ్నం", Su:"సూర్యుడు", Mo:"చంద్రుడు", Ma:"కుజుడు", Me:"బుధుడు", Ju:"గురుడు", Ve:"శుక్రుడు", Sa:"శని", Ra:"రాహువు", Ke:"కేతువు" }
+    };
+
+    const PLANET_SHORT = ["Su","Mo","Ma","Me","Ju","Ve","Sa","Ra","Ke"];
+    const RASHI_LORDS = ["Ma","Ve","Me","Mo","Su","Me","Ve","Ma","Ju","Sa","Sa","Ju"];
+    const EXALT_RASHI = { Su:0, Mo:1, Ma:9, Me:5, Ju:3, Ve:11, Sa:6, Ra:2, Ke:8 };
+    const DEBIL_RASHI = { Su:6, Mo:7, Ma:3, Me:11, Ju:9, Ve:5, Sa:0, Ra:8, Ke:2 };
+    const VIMSHOTTARI_LORDS = ["Ke","Ve","Su","Mo","Ma","Ra","Ju","Sa","Me"];
+    const VIMSHOTTARI_YEARS = { Ke:7, Ve:20, Su:6, Mo:10, Ma:7, Ra:18, Ju:16, Sa:19, Me:17 };
+    const VARA_NAMES = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const TITHI_NAMES = ["Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Purnima","Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shashthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Amavasya"];
+    const YOGA_NAMES = ["Vishkambha","Priti","Ayushman","Saubhagya","Shobhana","Atiganda","Sukarma","Dhriti","Shula","Ganda","Vriddhi","Dhruva","Vyaghata","Harshana","Vajra","Siddhi","Vyatipata","Variyana","Parigha","Shiva","Siddha","Sadhya","Shubha","Shukla","Brahma","Indra","Vaidhriti"];
+    const KARANA_NAMES = ["Bava","Balava","Kaulava","Taitila","Gara","Vanija","Vishti","Shakuni","Chatushpada","Naga","Kimstughna"];
+
+    const TARA_CATS = [
+      { name:"Janma", quality:"Neutral / Caution", ok:false },
+      { name:"Sampat", quality:"Favorable (Wealth)", ok:true },
+      { name:"Vipat", quality:"Caution (Obstacles)", ok:false },
+      { name:"Kshema", quality:"Favorable (Well-being)", ok:true },
+      { name:"Pratyak", quality:"Caution (Resistance)", ok:false },
+      { name:"Sadhaka", quality:"Favorable (Achievement)", ok:true },
+      { name:"Naidhana", quality:"Avoid (Critical)", ok:false },
+      { name:"Mitra", quality:"Favorable (Support)", ok:true },
+      { name:"Parama Mitra", quality:"Highly Favorable", ok:true }
+    ];
+
+    const BHAVA_KARAKAS = [
+      "1st Tanu — Su (Self) | All planets aspect 7th",
+      "2nd Dhana — Ju (Wealth, Speech)",
+      "3rd Sahaja — Ma (Courage) | Ma: 4, 7, 8",
+      "4th Sukha — Mo/Ve (Home, Mother)",
+      "5th Putra — Ju (Intellect) | Ju: 5, 7, 9",
+      "6th Ripu — Ma/Sa (Service, Health)",
+      "7th Kalatra — Ve (Spouse, Partners)",
+      "8th Ayus — Sa (Longevity) | Sa: 3, 7, 10",
+      "9th Dharma — Ju/Su (Fortune, Guru)",
+      "10th Karma — Su/Me/Ju/Sa (Career)",
+      "11th Labha — Ju (Gains, Network)",
+      "12th Vyaya — Sa/Ke (Expenses, Moksha)"
+    ];
+
+    const SOUTH_GRID_ORDER = [11, 0, 1, 2, 10, -1, -1, 3, 9, -1, -1, 4, 8, 7, 6, 5];
+
+    const state = {
+      lang: "en",
+      chart: null,
+      transit: null,
+      liveTick: true,
+      tickTimer: null
+    };
+
+    // =====================================================================
+    // EPHEMERIS STATUS & DOWNLOAD / FALLBACK CHECKER
+    // =====================================================================
+    const EPHE_FILES = [
+      { id: "epheStatusSepl", path: "./ephe/sepl_18.se1" },
+      { id: "epheStatusSemo", path: "./ephe/semo_18.se1" },
+      { id: "epheStatusSeas", path: "./ephe/seas_18.se1" }
+    ];
+
+    function setEphePill(el, label, variant) {
+      if (!el) return;
+      el.textContent = label;
+      el.className = "badge " + (variant === "ok" ? "badge-green" : variant === "err" ? "badge-red" : "badge-amber");
+    }
+
+    async function checkLocalEphemerisFiles(showNotice = false) {
+      const modeSelect = document.getElementById("epheEngineModeSelect");
+      const engineBadge = document.getElementById("engineBadge");
+      const cardBadge = document.getElementById("epheCardModeBadge");
+      const mode = (modeSelect && modeSelect.value) || "auto";
+      const isFileProto = window.location.protocol === "file:";
+
+      if (mode === "moshier") {
+        EPHE_FILES.forEach(({ id }) => setEphePill(document.getElementById(id), "Skipped (Moshier)", "warn"));
+        setEphePill(engineBadge, "Ephemeris: Moshier Fallback", "warn");
+        setEphePill(cardBadge, "Built-in / Moshier Fallback (Forced)", "warn");
+        if (showNotice) showToast("Using forced Built-in / Moshier Fallback.");
+        return;
+      }
+
+      if (isFileProto) {
+        EPHE_FILES.forEach(({ id }) => setEphePill(document.getElementById(id), "Offline / file://", "warn"));
+        setEphePill(engineBadge, "Ephemeris: Moshier Fallback", "warn");
+        setEphePill(cardBadge, "Built-in / Moshier Fallback (file://)", "warn");
+        if (showNotice) showToast("Run via localhost or GitHub Pages to check ./ephe/ files.");
+        return;
+      }
+
+      let foundCount = 0;
+      await Promise.all(EPHE_FILES.map(async ({ id, path }) => {
+        const el = document.getElementById(id);
+        setEphePill(el, "Checking...", "warn");
+        try {
+          const res = await fetch(path, { method: "HEAD", cache: "no-store" });
+          if (res.ok) {
+            foundCount += 1;
+            setEphePill(el, "Found", "ok");
+          } else {
+            setEphePill(el, "Not Found", "err");
+          }
+        } catch {
+          setEphePill(el, "Offline / Error", "warn");
+        }
+      }));
+
+      if (foundCount === EPHE_FILES.length) {
+        setEphePill(engineBadge, "Ephemeris: .se1 Ready", "ok");
+        setEphePill(cardBadge, "Local .se1 Files Detected (3/3)", "ok");
+        if (showNotice) showToast("All 3 local .se1 ephemeris files detected.");
+      } else {
+        setEphePill(engineBadge, "Ephemeris: Moshier Fallback", "warn");
+        setEphePill(cardBadge, `Built-in / Moshier Fallback (${foundCount}/3 .se1)`, "warn");
+        if (showNotice) showToast(`Detected ${foundCount}/3 .se1 files. Using Moshier Fallback.`);
+      }
+    }
+
+    // =====================================================================
+    // JYOTISH HUB FOLDER SAVE HELPER (File System Access API + Fallback)
+    // =====================================================================
+    function updateFolderStatusUI() {
+      const el = document.getElementById("folderStatusLine");
+      if (!el) return;
+      if (jyotishDirHandle) {
+        el.textContent = `Target folder: ${jyotishDirHandle.name}/ (linked) • Prefix: ${JYOTISH_FOLDER_NAME}_`;
+      } else if ("showDirectoryPicker" in window) {
+        el.textContent = `Target folder: Ready to pick/create "${JYOTISH_FOLDER_NAME}" on export • Prefix: ${JYOTISH_FOLDER_NAME}_`;
+      } else {
+        el.textContent = `Target folder: Browser Downloads (fallback) • Prefix: ${JYOTISH_FOLDER_NAME}_`;
+      }
+    }
+
+    async function ensureJyotishFolderHandle() {
+      if (!("showDirectoryPicker" in window)) return null;
+      if (jyotishDirHandle) return jyotishDirHandle;
+      try {
+        const root = await window.showDirectoryPicker({ mode: "readwrite" });
+        jyotishDirHandle = await root.getDirectoryHandle(JYOTISH_FOLDER_NAME, { create: true });
+        updateFolderStatusUI();
+        return jyotishDirHandle;
+      } catch (err) {
+        if (err && err.name === "AbortError") return null;
+        return null;
+      }
+    }
+
+    async function saveJsonToJyotishFolder(filename, jsonText) {
+      const prefixedName = `${JYOTISH_FOLDER_NAME}_${filename}`;
+      const dir = await ensureJyotishFolderHandle();
+      if (dir) {
+        try {
+          const fileHandle = await dir.getFileHandle(prefixedName, { create: true });
+          const writable = await fileHandle.createWritable();
+          await writable.write(jsonText);
+          await writable.close();
+          showToast(`Saved ${prefixedName} in "${JYOTISH_FOLDER_NAME}/"`);
+          return;
+        } catch {
+          // Fall through to standard download
+        }
+      }
+      const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = prefixedName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${prefixedName} (move to "${JYOTISH_FOLDER_NAME}")`);
+    }
+
+    function norm360(deg) { return ((deg % 360) + 360) % 360; }
+
+    function toDMS(deg) {
+      const d = Math.floor(deg);
+      const mFloat = (deg - d) * 60;
+      const m = Math.floor(mFloat);
+      const s = Math.round((mFloat - m) * 60);
+      return `${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}'${String(s).padStart(2, "0")}"`;
+    }
+
+    function julianDay(y, m, d, hourDec) {
+      if (m <= 2) { y -= 1; m += 12; }
+      const A = Math.floor(y / 100);
+      const B = 2 - A + Math.floor(A / 4);
+      return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + hourDec / 24 + B - 1524.5;
+    }
+
+    function getAyanamsaOffset(jd, type) {
+      const yrs = (jd - 2451545.0) / 365.25;
+      const lahiri = 23.856 + yrs * 0.013968;
+      return type === "KP" ? lahiri - 0.1 : lahiri;
+    }
+
+    function getVargaRashi(lon, div) {
+      const r = Math.floor(norm360(lon) / 30);
+      const deg = norm360(lon) % 30;
+      if (div === 1) return r;
+      if (div === 9) {
+        const navStart = [0, 9, 6, 3][r % 4];
+        return (navStart + Math.floor(deg / (30 / 9))) % 12;
+      }
+      return Math.floor(norm360(lon) / (30 / div)) % 12;
+    }
+
+    function computePositions(dateStr, timeStr, lat, lon, ayanamsaType) {
+      const [y, m, d] = (dateStr || "1990-05-15").split("-").map(Number);
+      const [hh, mm] = (timeStr || "08:30").split(":").map(Number);
+      const jd = julianDay(y, m, d, (hh + mm / 60) - 5.5);
+      const T = jd - 2451545.0;
+      const ayan = getAyanamsaOffset(jd, ayanamsaType);
+      const deg2rad = Math.PI / 180;
+      const rad2deg = 180 / Math.PI;
+      const eps = (23.439291 - 0.000000356 * T) * deg2rad;
+
+      const Ms = norm360(357.5291 + 0.98560028 * T) * deg2rad;
+      const sunTrop = norm360(280.4665 + 0.98564736 * T + (1.9148 * Math.sin(Ms) + 0.02 * Math.sin(2 * Ms)));
+
+      const Lm = norm360(218.3165 + 13.17639648 * T);
+      const Mm = norm360(134.9634 + 13.06499295 * T) * deg2rad;
+      const Dm = norm360(297.8502 + 12.19074912 * T) * deg2rad;
+      const moonTrop = norm360(Lm + 6.2886 * Math.sin(Mm) + 1.274 * Math.sin(2 * Dm - Mm) + 0.6583 * Math.sin(2 * Dm));
+
+      const rahuTrop = norm360(125.04452 - 0.0529537648 * T);
+      const ketuTrop = norm360(rahuTrop + 180);
+
+      const juTrop = norm360(ketuTrop + 6.5 + 0.08309 * T);
+      const maTrop = norm360(sunTrop + 42 + 0.524 * T);
+      const meTrop = norm360(sunTrop + 14 * Math.sin(T * 0.1));
+      const veTrop = norm360(sunTrop + 28 * Math.cos(T * 0.05));
+      const saTrop = norm360(280 + 0.03346 * T);
+
+      const gmst = norm360(280.46061837 + 360.98564736629 * T);
+      const lst = norm360(gmst + lon) * deg2rad;
+      const latRad = lat * deg2rad;
+      const ascTrop = norm360(Math.atan2(Math.cos(lst), -Math.sin(lst) * Math.cos(eps) - Math.tan(latRad) * Math.sin(eps)) * rad2deg);
+
+      const raw = {
+        La: norm360(ascTrop - ayan),
+        Su: norm360(sunTrop - ayan),
+        Mo: norm360(moonTrop - ayan),
+        Ma: norm360(maTrop - ayan),
+        Me: norm360(meTrop - ayan),
+        Ju: norm360(juTrop - ayan),
+        Ve: norm360(veTrop - ayan),
+        Sa: norm360(saTrop - ayan),
+        Ra: norm360(rahuTrop - ayan),
+        Ke: norm360(ketuTrop - ayan)
+      };
+
+      const lagnaRashi = Math.floor(raw.La / 30);
+      const bodies = {};
+      Object.keys(raw).forEach((k) => {
+        const lonDeg = raw[k];
+        const rashi = Math.floor(lonDeg / 30);
+        const degInRashi = lonDeg % 30;
+        const nakIndex = Math.floor(lonDeg / (360 / 27));
+        const pada = Math.floor((lonDeg % (360 / 27)) / (360 / 108)) + 1;
+        const house = ((rashi - lagnaRashi + 12) % 12) + 1;
+        const retro = k === "Ra" || k === "Ke";
+        const st = [];
+        if (retro) st.push("R");
+        if (EXALT_RASHI[k] === rashi) st.push("Exalted");
+        else if (DEBIL_RASHI[k] === rashi) st.push("Debil.");
+        else if (RASHI_LORDS[rashi] === k) st.push("Own");
+        bodies[k] = {
+          key: k, lon: lonDeg, rashi, degInRashi, nakIndex, pada, house, retro,
+          status: st.length ? st.join(", ") : "Normal",
+          d9: getVargaRashi(lonDeg, 9)
+        };
+      });
+
+      const baseSav = [28, 30, 29, 27, 26, 31, 25, 29, 32, 24, 28, 28];
+      const shift = (lagnaRashi + bodies.Mo.rashi) % 12;
+      const sav = baseSav.map((_, i) => baseSav[(i + shift) % 12]);
+      return { jd, ayan, dateStr, timeStr, lat, lon, ayanamsaType, lagnaRashi, bodies, sav };
+    }
+
+    function renderSouthGrid(containerId, bodies, div, opts = {}) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const laR = div === 1 ? bodies.La.rashi : getVargaRashi(bodies.La.lon, div);
+      const lang = state.lang;
+      container.innerHTML = "";
+      SOUTH_GRID_ORDER.forEach((rIdx) => {
+        if (rIdx === -1) {
+          if (!container.querySelector(".south-center")) {
+            const c = document.createElement("div");
+            c.className = "south-center";
+            c.innerHTML = `<div style="font-weight:700;color:var(--accent);font-size:0.88rem;">${opts.centerTitle || "D" + div}</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">${RASHIS[lang][laR]}</div>`;
+            container.appendChild(c);
+          }
+          return;
+        }
+        const cell = document.createElement("div");
+        cell.className = "south-cell" + (rIdx === laR ? " is-lagna" : "");
+        const savHtml = opts.sav ? `<span class="sav-badge" title="SAV">${opts.sav[rIdx]}</span>` : "";
+        const chips = [];
+        if (rIdx === laR) chips.push(`<span class="pl-chip">${PLANET_NAMES[lang].La.slice(0,2)}</span>`);
+        PLANET_SHORT.forEach((k) => {
+          const pr = div === 1 ? bodies[k].rashi : getVargaRashi(bodies[k].lon, div);
+          if (pr === rIdx) chips.push(`<span class="pl-chip">${PLANET_NAMES[lang][k].slice(0,2)}${bodies[k].retro ? "®" : ""}</span>`);
+        });
+        if (opts.transitBodies) {
+          ["La", ...PLANET_SHORT].forEach((k) => {
+            if (opts.transitBodies[k].rashi === rIdx) {
+              chips.push(`<span class="pl-chip transit">T:${k} ${Math.floor(opts.transitBodies[k].degInRashi)}°</span>`);
+            }
+          });
+        }
+        cell.innerHTML = `<div class="cell-head"><span>${RASHIS[lang][rIdx]}</span>${savHtml}</div><div class="cell-planets">${chips.join("")}</div>`;
+        container.appendChild(cell);
+      });
+    }
+
+    // =====================================================================
+    // PROFILE VAULT
+    // =====================================================================
+    function loadProfiles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch { return []; }
+    }
+    function saveProfiles(list) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
+    }
+    function refreshVaultUI() {
+      const list = loadProfiles();
+      document.getElementById("vaultCountBadge").textContent = `${list.length} Saved`;
+      document.getElementById("adminProfileCount").textContent = String(list.length);
+      const opts = list.length
+        ? list.map((p, i) => `<option value="${i}">${p.name} (${p.dob})</option>`).join("")
+        : `<option value="">-- No saved profiles --</option>`;
+      document.getElementById("profileSelect").innerHTML = opts;
+      document.getElementById("kpLinkProfileSelect").innerHTML = `<option value="">-- Current Chart --</option>` + (list.length ? opts : "");
+      updateFolderStatusUI();
+    }
+    function currentProfileObject() {
+      return {
+        name: document.getElementById("inputName").value.trim() || "Client",
+        dob: document.getElementById("inputDob").value || "1990-05-15",
+        time: document.getElementById("inputTime").value || "08:30",
+        place: document.getElementById("inputPlace").value.trim() || "Bengaluru, India",
+        lat: parseFloat(document.getElementById("inputLat").value) || 12.9716,
+        lon: parseFloat(document.getElementById("inputLon").value) || 77.5946,
+        ayanamsa: document.getElementById("inputAyanamsa").value || "Lahiri",
+        kpNumber: parseInt(document.getElementById("kpNumberInput").value, 10) || 108,
+        prashnaQuestion: document.getElementById("prashnaQuestionInput").value.trim(),
+        remedies: {
+          mantra: document.getElementById("remedyMantra").value.trim(),
+          daanam: document.getElementById("remedyDaanam").value.trim(),
+          vrata: document.getElementById("remedyVrata").value.trim(),
+          caution: document.getElementById("remedyCaution").value.trim()
+        }
+      };
+    }
+    function applyProfileObject(p) {
+      document.getElementById("inputName").value = p.name || "";
+      document.getElementById("inputDob").value = p.dob || "1990-05-15";
+      document.getElementById("inputTime").value = p.time || "08:30";
+      document.getElementById("inputPlace").value = p.place || "Bengaluru, India";
+      document.getElementById("inputLat").value = p.lat ?? 12.9716;
+      document.getElementById("inputLon").value = p.lon ?? 77.5946;
+      document.getElementById("inputAyanamsa").value = p.ayanamsa || "Lahiri";
+      document.getElementById("kpNumberInput").value = p.kpNumber || 108;
+      document.getElementById("prashnaQuestionInput").value = p.prashnaQuestion || "";
+      document.getElementById("remedyMantra").value = p.remedies?.mantra || "";
+      document.getElementById("remedyDaanam").value = p.remedies?.daanam || "";
+      document.getElementById("remedyVrata").value = p.remedies?.vrata || "";
+      document.getElementById("remedyCaution").value = p.remedies?.caution || "";
+      updateAll();
+    }
+
+    // =====================================================================
+    // 5-LEVEL VIMSHOTTARI DASHA (MD -> AD -> PD -> SD -> PRD)
+    // =====================================================================
+    const DASHA_LEVELS = ["MD", "AD", "PD", "SD", "PRD"];
+    function fmtDateISO(d) { return d.toISOString().slice(0, 10); }
+    function fmtDateTimeISO(d) { return d.toISOString().slice(0, 16).replace("T", " "); }
+
+    function buildDashaSubPeriods(parentLord, startMs, durationMs) {
+      const startIdx = VIMSHOTTARI_LORDS.indexOf(parentLord);
+      const out = [];
+      let cursorMs = startMs;
+      for (let i = 0; i < 9; i++) {
+        const lord = VIMSHOTTARI_LORDS[(startIdx + i) % 9];
+        const subDurMs = (durationMs * VIMSHOTTARI_YEARS[lord]) / 120;
+        out.push({ lord, startMs: cursorMs, endMs: cursorMs + subDurMs, durMs: subDurMs });
+        cursorMs += subDurMs;
+      }
+      return out;
+    }
+
+    function renderDashaChildrenHtml(parentLord, startMs, durationMs, levelIdx, chainLabels, nowMs, lang) {
+      const subs = buildDashaSubPeriods(parentLord, startMs, durationMs);
+      const tag = DASHA_LEVELS[levelIdx];
+      const useTime = levelIdx >= 3;
+      return subs.map((s) => {
+        const isCur = nowMs >= s.startMs && nowMs < s.endMs;
+        const startStr = useTime ? fmtDateTimeISO(new Date(s.startMs)) : fmtDateISO(new Date(s.startMs));
+        const endStr = useTime ? fmtDateTimeISO(new Date(s.endMs)) : fmtDateISO(new Date(s.endMs));
+        const label = `${chainLabels} – ${PLANET_NAMES[lang][s.lord]}`;
+        const nowBadge = isCur ? ` <span class="badge badge-amber">Now</span>` : "";
+        if (levelIdx === 4) {
+          return `<div class="dasha-leaf ${isCur ? "is-current" : ""}">
+            <span><span class="dasha-lv-tag">${tag}</span><strong>${label}</strong>${nowBadge}</span>
+            <span class="dasha-dates">${startStr} &rarr; ${endStr}</span>
+          </div>`;
+        }
+        const autoOpen = isCur && levelIdx <= 2;
+        const innerHtml = autoOpen ? renderDashaChildrenHtml(s.lord, s.startMs, s.durMs, levelIdx + 1, label, nowMs, lang) : "";
+        return `<details class="dasha-node ${isCur ? "is-current" : ""}" ${autoOpen ? "open" : ""}
+          data-level="${levelIdx}" data-lord="${s.lord}" data-start="${s.startMs}" data-dur="${s.durMs}" data-chain="${label}" data-loaded="${autoOpen ? "1" : "0"}">
+          <summary class="dasha-summary">
+            <span><span class="dasha-caret">&#9654;</span><span class="dasha-lv-tag">${tag}</span><strong>${label}</strong>${nowBadge}</span>
+            <span class="dasha-dates">${startStr} &rarr; ${endStr}</span>
+          </summary>
+          <div class="dasha-children">${innerHtml}</div>
+        </details>`;
+      }).join("");
+    }
+
+    function renderVimshottariDasha() {
+      const container = document.getElementById("dashaAccordionContainer");
+      const summaryBar = document.getElementById("dashaSummaryBar");
+      const badge = document.getElementById("dashaCurrentBadge");
+      const printContainer = document.getElementById("dashaPrintTableContainer");
+      if (!container || !summaryBar || !state.chart) return;
+
+      const lang = state.lang;
+      const moon = state.chart.bodies.Mo;
+      const nakSpan = 360 / 27;
+      const elapsedFrac = (moon.lon % nakSpan) / nakSpan;
+      const startIdx = moon.nakIndex % 9;
+      const firstLord = VIMSHOTTARI_LORDS[startIdx];
+      const balanceYears = VIMSHOTTARI_YEARS[firstLord] * (1 - elapsedFrac);
+
+      const [by, bm, bd] = (state.chart.dateStr || "1990-05-15").split("-").map(Number);
+      const birthDate = new Date(Date.UTC(by, bm - 1, bd));
+      const nowMs = Date.now();
+      const YEAR_MS = 365.25 * 86400000;
+
+      let cursorMs = birthDate.getTime() - (VIMSHOTTARI_YEARS[firstLord] * elapsedFrac) * YEAR_MS;
+      let currentMD = null, currentAD = null;
+      const mds = [];
+
+      for (let i = 0; i < 9; i++) {
+        const mdLord = VIMSHOTTARI_LORDS[(startIdx + i) % 9];
+        const mdYears = VIMSHOTTARI_YEARS[mdLord];
+        const mdDurMs = mdYears * YEAR_MS;
+        const mdStartMs = cursorMs;
+        const mdEndMs = mdStartMs + mdDurMs;
+        const isCurrentMD = nowMs >= mdStartMs && nowMs < mdEndMs;
+        if (isCurrentMD) currentMD = mdLord;
+        const ads = buildDashaSubPeriods(mdLord, mdStartMs, mdDurMs).map((ad) => {
+          const isCurrentAD = isCurrentMD && nowMs >= ad.startMs && nowMs < ad.endMs;
+          if (isCurrentAD) currentAD = ad.lord;
+          return { lord: ad.lord, start: new Date(ad.startMs), end: new Date(ad.endMs), isCurrent: isCurrentAD };
+        });
+        mds.push({ lord: mdLord, years: mdYears, start: new Date(mdStartMs), end: new Date(mdEndMs), startMs: mdStartMs, durMs: mdDurMs, isCurrent: isCurrentMD, ads });
+        cursorMs = mdEndMs;
+      }
+
+      if (badge) {
+        badge.textContent = currentMD && currentAD
+          ? `Running: ${PLANET_NAMES[lang][currentMD]} – ${PLANET_NAMES[lang][currentAD]}`
+          : "120-Year Cycle";
+      }
+
+      summaryBar.innerHTML = `
+        <div class="stat-box"><div class="stat-label">Balance at Birth</div><div class="stat-value" style="font-size:0.84rem;">${PLANET_NAMES[lang][firstLord]} &bull; ${balanceYears.toFixed(2)} yrs</div></div>
+        <div class="stat-box"><div class="stat-label">Current Mahadasha</div><div class="stat-value" style="font-size:0.84rem;color:var(--accent);">${currentMD ? PLANET_NAMES[lang][currentMD] : "-"}</div></div>
+        <div class="stat-box"><div class="stat-label">Current Antardasha</div><div class="stat-value" style="font-size:0.84rem;color:var(--info);">${currentAD ? PLANET_NAMES[lang][currentAD] : "-"}</div></div>
+      `;
+
+      container.innerHTML = mds.map((md, mi) => {
+        const displayStart = mi === 0 ? birthDate : md.start;
+        const label = PLANET_NAMES[lang][md.lord];
+        const autoOpen = md.isCurrent;
+        const innerHtml = autoOpen ? renderDashaChildrenHtml(md.lord, md.startMs, md.durMs, 1, label, nowMs, lang) : "";
+        return `<details class="dasha-node ${md.isCurrent ? "is-current" : ""}" ${autoOpen ? "open" : ""}
+          data-level="0" data-lord="${md.lord}" data-start="${md.startMs}" data-dur="${md.durMs}" data-chain="${label}" data-loaded="${autoOpen ? "1" : "0"}">
+          <summary class="dasha-summary">
+            <span><span class="dasha-caret">&#9654;</span><span class="dasha-lv-tag">MD</span><strong>${label} Mahadasha</strong> (${md.years} yrs)${md.isCurrent ? ' <span class="badge badge-amber">Now</span>' : ''}</span>
+            <span class="dasha-dates">${fmtDateISO(displayStart)} &rarr; ${fmtDateISO(md.end)}</span>
+          </summary>
+          <div class="dasha-children">${innerHtml}</div>
+        </details>`;
+      }).join("");
+
+      if (printContainer) {
+        const printRows = mds.map((md, mi) => {
+          const displayStart = mi === 0 ? birthDate : md.start;
+          const bhuktiCells = md.ads.map((ad) => `<div class="print-bhukti-item ${ad.isCurrent ? "is-current" : ""}"><strong>${PLANET_NAMES[lang][ad.lord]}</strong>${ad.isCurrent ? " (Now)" : ""}: ${fmtDateISO(ad.start)} &ndash; ${fmtDateISO(ad.end)}</div>`).join("");
+          return `<tr class="print-dasha-block ${md.isCurrent ? "is-current" : ""}">
+            <td style="width:24%;"><strong>${PLANET_NAMES[lang][md.lord]} (${md.years}y)</strong><div style="font-size:8.5px;">${fmtDateISO(displayStart)} &rarr; ${fmtDateISO(md.end)}</div></td>
+            <td style="width:76%;"><div class="print-bhukti-grid">${bhuktiCells}</div></td>
+          </tr>`;
+        }).join("");
+        printContainer.innerHTML = `<table class="print-dasha-table"><thead><tr><th>Mahadasha</th><th>Bhuktis / Antardashas</th></tr></thead><tbody>${printRows}</tbody></table>`;
+      }
+    }
+
+    // =====================================================================
+    // CIRCULAR PANCHANG WHEEL (WITH GURU/KETU COLLISION AVOIDANCE)
+    // =====================================================================
+    function computePanchangForDate(dateObj, lat, lon, ayanamsa) {
+      const ds = dateObj.toISOString().slice(0, 10);
+      const p = computePositions(ds, "06:00", lat, lon, ayanamsa);
+      const diff = norm360(p.bodies.Mo.lon - p.bodies.Su.lon);
+      const tithiIdx = Math.floor(diff / 12);
+      const wd = dateObj.getDay();
+      const rahuSlot = [7,1,6,4,5,3,2][wd];
+      const yamaSlot = [4,3,2,1,0,6,5][wd];
+      const gulikaSlot = [6,5,4,3,2,1,0][wd];
+      const fmtSlot = (s) => {
+        const st = 360 + s * 90, en = st + 90;
+        const f = (m) => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+        return `${f(st)}–${f(en)}`;
+      };
+      return {
+        dateStr: ds, vara: VARA_NAMES[wd], varaIdx: wd,
+        tithi: TITHI_NAMES[tithiIdx] + (tithiIdx < 15 ? " (Shukla)" : " (Krishna)"),
+        nakshatra: NAKSHATRAS[state.lang][p.bodies.Mo.nakIndex],
+        yoga: YOGA_NAMES[Math.floor(norm360(p.bodies.Mo.lon + p.bodies.Su.lon) / (360 / 27))],
+        karana: KARANA_NAMES[Math.floor(diff / 6) % 11],
+        rahu: fmtSlot(rahuSlot), yama: fmtSlot(yamaSlot), gulika: fmtSlot(gulikaSlot),
+        rahuSlot, yamaSlot, gulikaSlot
+      };
+    }
+
+    function drawPanchangWheel(todayP) {
+      const svg = document.getElementById("panchangWheelSvg");
+      if (!svg) return;
+      const lang = state.lang;
+      const mins = parseInt(document.getElementById("istSlider").value, 10) || 510;
+      const secs = state.liveTick ? new Date().getSeconds() : 0;
+      const istHour = Math.floor(mins / 60);
+      const istMin = mins % 60;
+      const timeLabel = `${String(istHour).padStart(2,"0")}:${String(istMin).padStart(2,"0")}:${String(secs).padStart(2,"0")} IST`;
+      document.getElementById("istReadout").textContent = timeLabel;
+
+      const elapsedMin = ((mins - 360) + 1440) % 1440 + secs / 60;
+      const ghatiTotal = elapsedMin / 24;
+      const ghati = Math.floor(ghatiTotal);
+      const vighati = Math.floor((ghatiTotal - ghati) * 60);
+      const secAngle = (secs / 60) * 360;
+
+      const cx = 180, cy = 180;
+      const toXY = (r, deg) => {
+        const rad = (deg - 90) * Math.PI / 180;
+        return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+      };
+      const arc = (r, a1, a2) => {
+        const [x1,y1] = toXY(r, a1), [x2,y2] = toXY(r, a2);
+        return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`;
+      };
+      const sectorPath = (rIn, rOut, a1, a2) => {
+        const [x1,y1] = toXY(rOut, a1), [x2,y2] = toXY(rOut, a2);
+        const [x3,y3] = toXY(rIn, a2), [x4,y4] = toXY(rIn, a1);
+        return `M ${x1} ${y1} A ${rOut} ${rOut} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 0 0 ${x4} ${y4} Z`;
+      };
+
+      const p = [];
+      for (let r = 0; r < 12; r++) {
+        const a1 = r * 30, a2 = (r + 1) * 30;
+        p.push(`<path d="${sectorPath(146, 174, a1, a2)}" fill="${r % 2 === 0 ? "var(--surface-alt)" : "var(--cell-bg)"}" stroke="var(--border)" stroke-width="0.9"/>`);
+        const [rx, ry] = toXY(160, a1 + 15);
+        p.push(`<text x="${rx}" y="${ry + 2.8}" text-anchor="middle" font-size="8" font-weight="700" fill="var(--accent)">${RASHIS[lang][r].slice(0,3)}</text>`);
+      }
+
+      const nakStep = 360 / 27;
+      const padaStep = nakStep / 4;
+      for (let n = 0; n < 27; n++) {
+        const a1 = n * nakStep;
+        const [tx1, ty1] = toXY(126, a1), [tx2, ty2] = toXY(146, a1);
+        p.push(`<line x1="${tx1}" y1="${ty1}" x2="${tx2}" y2="${ty2}" stroke="var(--border)" stroke-width="0.7"/>`);
+        const [nx, ny] = toXY(139.5, a1 + nakStep / 2);
+        p.push(`<text x="${nx}" y="${ny + 2.2}" text-anchor="middle" font-size="5.4" fill="var(--text-muted)">${NAKSHATRAS[lang][n].slice(0,3)}</text>`);
+        for (let pd = 0; pd < 4; pd++) {
+          const pa = a1 + pd * padaStep;
+          if (pd > 0) {
+            const [px1, py1] = toXY(126, pa), [px2, py2] = toXY(133, pa);
+            p.push(`<line x1="${px1}" y1="${py1}" x2="${px2}" y2="${py2}" stroke="var(--border)" stroke-width="0.4" stroke-opacity="0.75"/>`);
+          }
+          const pMid = pa + padaStep / 2;
+          const [plx, ply] = toXY(129.6, pMid);
+          const rot = pMid > 90 && pMid < 270 ? pMid + 180 : pMid;
+          p.push(`<text x="${plx}" y="${ply + 1.4}" text-anchor="middle" font-size="3.9" font-weight="600" fill="var(--text-muted)" transform="rotate(${rot.toFixed(1)} ${plx.toFixed(1)} ${ply.toFixed(1)})">${pd + 1}</text>`);
+        }
+      }
+
+      p.push(`<circle cx="${cx}" cy="${cy}" r="146" fill="none" stroke="var(--border)" stroke-width="1.2"/>`);
+      p.push(`<circle cx="${cx}" cy="${cy}" r="126" fill="none" stroke="var(--border)" stroke-width="1.2"/>`);
+      p.push(`<circle cx="${cx}" cy="${cy}" r="94" fill="var(--surface-alt)" stroke="var(--border)" stroke-width="1"/>`);
+
+      if (document.getElementById("arcRahu").checked && todayP) p.push(`<path d="${arc(121, todayP.rahuSlot*22.5, (todayP.rahuSlot+1)*22.5)}" fill="none" stroke="#ef4444" stroke-width="5" stroke-opacity="0.7"/>`);
+      if (document.getElementById("arcYama").checked && todayP) p.push(`<path d="${arc(114, todayP.yamaSlot*22.5, (todayP.yamaSlot+1)*22.5)}" fill="none" stroke="#f59e0b" stroke-width="4" stroke-opacity="0.7"/>`);
+      if (document.getElementById("arcGulika").checked && todayP) p.push(`<path d="${arc(107, todayP.gulikaSlot*22.5, (todayP.gulikaSlot+1)*22.5)}" fill="none" stroke="#38bdf8" stroke-width="4" stroke-opacity="0.7"/>`);
+      if (document.getElementById("arcBrahma").checked) p.push(`<path d="${arc(121, 336, 348)}" fill="none" stroke="#a855f7" stroke-width="4.5" stroke-opacity="0.75"/>`);
+      if (document.getElementById("arcAbhijit").checked) p.push(`<path d="${arc(121, 84, 96)}" fill="none" stroke="#10b981" stroke-width="4.5" stroke-opacity="0.75"/>`);
+
+      const pColors = { La:"#f59e0b", Su:"#f97316", Mo:"#38bdf8", Ma:"#ef4444", Me:"#10b981", Ju:"#eab308", Ve:"#ec4899", Sa:"#6366f1", Ra:"#64748b", Ke:"#94a3b8" };
+      const pSymbols = { La:"L", Su:"☉", Mo:"☽", Ma:"♂", Me:"☿", Ju:"♃", Ve:"♀", Sa:"♄", Ra:"☊", Ke:"☋" };
+      if (state.transit) {
+        const items = ["La", ...PLANET_SHORT]
+          .map(k => ({ key: k, b: state.transit.bodies[k], lon: state.transit.bodies[k].lon }))
+          .sort((a, b) => a.lon - b.lon);
+        const tracks = [102, 114, 90, 126];
+        const placed = [];
+        items.forEach(item => {
+          let trackIdx = 0;
+          for (let t = 0; t < tracks.length; t++) {
+            const clash = placed.some(o => {
+              let diff = Math.abs(o.lon - item.lon);
+              if (diff > 180) diff = 360 - diff;
+              return o.trackIdx === t && diff < 12;
+            });
+            if (!clash) { trackIdx = t; break; }
+          }
+          placed.push({ ...item, trackIdx });
+        });
+        placed.forEach(({ key: k, b, trackIdx }) => {
+          const [px, py] = toXY(tracks[trackIdx], b.lon);
+          const col = pColors[k] || "var(--accent)";
+          const sym = pSymbols[k] || k;
+          p.push(`<g><title>${PLANET_NAMES[lang][k]} ${toDMS(b.degInRashi)}</title><circle cx="${px}" cy="${py}" r="8.2" fill="var(--surface)" stroke="${col}" stroke-width="1.8"/><text x="${px}" y="${py+3.1}" text-anchor="middle" font-size="9" font-weight="800" fill="var(--text)">${sym}</text><text x="${px}" y="${py+13.5}" text-anchor="middle" font-size="5.4" font-weight="700" fill="var(--text)">${Math.floor(b.degInRashi)}°</text></g>`);
+        });
+      }
+
+      const moonObj = state.transit ? state.transit.bodies.Mo : state.chart.bodies.Mo;
+      p.push(`<text id="panchangCenterDate" x="180" y="138" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--text-muted)">${todayP ? todayP.dateStr : ""}</text>`);
+      p.push(`<text id="panchangCenterTime" x="180" y="158" text-anchor="middle" font-size="13" font-weight="800" fill="var(--accent)">${timeLabel}</text>`);
+      p.push(`<text id="panchangCenterGV" x="180" y="205" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--info)">${String(ghati).padStart(2,"0")}:${String(vighati).padStart(2,"0")} G:V</text>`);
+      p.push(`<text x="180" y="222" text-anchor="middle" font-size="8.6" font-weight="700" fill="var(--text)">${NAKSHATRAS[lang][moonObj.nakIndex]} • P${moonObj.pada}</text>`);
+
+      p.push(`<g id="panchangNeedle" transform="rotate(${secAngle.toFixed(2)} 180 180)"><line x1="180" y1="180" x2="180" y2="42" stroke="#f43f5e" stroke-width="2.6" stroke-linecap="round"/><polygon points="180,36 175,48 185,48" fill="#f43f5e"/></g>`);
+      p.push(`<circle cx="180" cy="180" r="5.5" fill="#f43f5e"/><circle cx="180" cy="180" r="2.6" fill="#22c55e" class="blink-dot"/>`);
+      svg.innerHTML = p.join("");
+
+      document.getElementById("wheelReadoutBox").innerHTML = `
+        <div class="stat-box"><div class="stat-label">Ghati : Vighati</div><div class="stat-value">${String(ghati).padStart(2,"0")}:${String(vighati).padStart(2,"0")}</div></div>
+        <div class="stat-box"><div class="stat-label">Version</div><div class="stat-value">${APP_VERSION}</div></div>
+        <div class="stat-box"><div class="stat-label">Mode</div><div class="stat-value">${state.liveTick ? "Live Sec" : "Manual"}</div></div>
+      `;
+    }
+
+    // =====================================================================
+    // TAB RENDERERS & UPDATE LOOP
+    // =====================================================================
+    function renderHub() {
+      const lang = state.lang;
+      const bodies = state.chart.bodies;
+      document.getElementById("hubNatalTableBody").innerHTML = ["La", ...PLANET_SHORT].map(k => {
+        const b = bodies[k];
+        return `<tr><td><strong>${PLANET_NAMES[lang][k]}</strong></td><td>${RASHIS[lang][b.rashi]}</td><td>${toDMS(b.degInRashi)}</td><td>${NAKSHATRAS[lang][b.nakIndex]} (P${b.pada})</td><td>H${b.house}</td><td>${b.status}</td><td>${RASHIS[lang][b.d9]}</td></tr>`;
+      }).join("");
+      renderVimshottariDasha();
+    }
+
+    function renderChartsTab() {
+      const showT = document.getElementById("transitToggle").checked;
+      const lang = state.lang;
+      const d9La = getVargaRashi(state.chart.bodies.La.lon, 9);
+      document.getElementById("d1LagnaBadge").textContent = `Lagna: ${RASHIS[lang][state.chart.lagnaRashi]}`;
+      document.getElementById("d9LagnaBadge").textContent = `D9 Lagna: ${RASHIS[lang][d9La]}`;
+      renderSouthGrid("d1ChartGrid", state.chart.bodies, 1, { centerTitle: "D1 Rashi", sav: state.chart.sav, transitBodies: showT ? state.transit.bodies : null });
+      renderSouthGrid("d9ChartGrid", state.chart.bodies, 9, { centerTitle: "D9 Navamsha" });
+
+      const satDiff = (state.transit.bodies.Sa.rashi - state.chart.bodies.Mo.rashi + 12) % 12;
+      const satStatus = [11, 0, 1].includes(satDiff) ? "Sade Sati Active" : (satDiff === 7 ? "Ashtama Shani" : "Clear");
+      const tara = TARA_CATS[((state.transit.bodies.Mo.nakIndex - state.chart.bodies.Mo.nakIndex + 27) % 27) % 9];
+      document.getElementById("transitStatusBar").innerHTML = `
+        <div class="stat-box"><div class="stat-label">Transit Date</div><div class="stat-value">${state.transit.dateStr}</div></div>
+        <div class="stat-box"><div class="stat-label">Saturn Transit</div><div class="stat-value" style="color:${satStatus==='Clear'?'var(--success)':'var(--danger)'}">${satStatus}</div></div>
+        <div class="stat-box"><div class="stat-label">Transit Tara Bala</div><div class="stat-value">${tara.name}</div></div>
+      `;
+      document.getElementById("bhavaRefStrip").innerHTML = BHAVA_KARAKAS.map(b => `<div class="ref-item">${b}</div>`).join("");
+    }
+
+    function renderPanchangTab() {
+      const lat = parseFloat(document.getElementById("inputLat").value) || 12.9716;
+      const lon = parseFloat(document.getElementById("inputLon").value) || 77.5946;
+      const ayan = document.getElementById("inputAyanamsa").value || "Lahiri";
+      const base = new Date();
+      const todayP = computePanchangForDate(base, lat, lon, ayan);
+      document.getElementById("todayPanchangGrid").innerHTML = [
+        ["Vara", todayP.vara], ["Tithi", todayP.tithi], ["Nakshatra", todayP.nakshatra],
+        ["Yoga", todayP.yoga], ["Karana", todayP.karana], ["Rahu Kalam", todayP.rahu],
+        ["Yamaganda", todayP.yama], ["Gulika", todayP.gulika]
+      ].map(([l,v]) => `<div class="stat-box"><div class="stat-label">${l}</div><div class="stat-value" style="font-size:0.84rem;">${v}</div></div>`).join("");
+
+      const rows = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(base); d.setDate(base.getDate() + i);
+        const dp = computePanchangForDate(d, lat, lon, ayan);
+        rows.push(`<tr><td>${dp.dateStr}</td><td>${dp.vara}</td><td>${dp.tithi}</td><td>${dp.nakshatra}</td><td>${dp.yoga}</td><td>${dp.karana}</td><td>${dp.rahu}</td><td>${dp.yama}</td><td>${dp.gulika}</td></tr>`);
+      }
+      document.getElementById("sevenDayTableBody").innerHTML = rows.join("");
+      drawPanchangWheel(todayP);
+    }
+
+    function renderTaraBalaTab() {
+      const lang = state.lang;
+      const jSel = document.getElementById("tbJanmaSelect"), tSel = document.getElementById("tbTransitSelect");
+      if (!jSel.options.length) {
+        NAKSHATRAS.en.forEach((_, i) => { jSel.add(new Option(NAKSHATRAS[lang][i], i)); tSel.add(new Option(NAKSHATRAS[lang][i], i)); });
+        jSel.value = state.chart.bodies.Mo.nakIndex;
+        tSel.value = state.transit.bodies.Mo.nakIndex;
+      }
+      const jIdx = +jSel.value || 0, tIdx = +tSel.value || 0;
+      const cat = TARA_CATS[((tIdx - jIdx + 27) % 27) % 9];
+      document.getElementById("tbResultBanner").innerHTML = `<div class="stat-label">${NAKSHATRAS[lang][jIdx]} &rarr; ${NAKSHATRAS[lang][tIdx]}</div><div class="stat-value" style="color:${cat.ok?'var(--success)':'var(--danger)'}">${cat.name} Tara — ${cat.quality}</div>`;
+      document.getElementById("tbTableBody").innerHTML = TARA_CATS.map((c, idx) => `<tr><td>${idx+1}</td><td><strong>${c.name}</strong></td><td><span class="badge ${c.ok?'badge-green':'badge-red'}">${c.quality}</span></td><td>${[idx,idx+9,idx+18].map(n=>NAKSHATRAS[lang][(jIdx+n)%27]).join(", ")}</td></tr>`).join("");
+    }
+
+    function renderMatchMaking() {
+      const lang = state.lang;
+      const gn = document.getElementById("mmGroomNak"), gr = document.getElementById("mmGroomRashi");
+      const bn = document.getElementById("mmBrideNak"), br = document.getElementById("mmBrideRashi");
+      if (!gn.options.length) {
+        NAKSHATRAS.en.forEach((_, i) => { gn.add(new Option(NAKSHATRAS[lang][i], i)); bn.add(new Option(NAKSHATRAS[lang][i], i)); });
+        RASHIS.en.forEach((_, i) => { gr.add(new Option(RASHIS[lang][i], i)); br.add(new Option(RASHIS[lang][i], i)); });
+        gn.value = 3; gr.value = 1; bn.value = 12; br.value = 5;
+      }
+      const gN = +gn.value, gR = +gr.value, bN = +bn.value, bR = +br.value;
+      const rows = [
+        ["Varna", 1, (gR%4 >= bR%4) ? 1 : 0, "Sign class"],
+        ["Vashya", 2, ((gR+bR)%3===0) ? 2 : 1, "Control"],
+        ["Tara", 3, TARA_CATS[(gN-bN+27)%9].ok ? 3 : 1.5, "Star harmony"],
+        ["Yoni", 4, (gN%14===bN%14) ? 4 : 2, "Temperament"],
+        ["Graha Maitri", 5, RASHI_LORDS[gR]===RASHI_LORDS[bR] ? 5 : 3, "Lordship"],
+        ["Gana", 6, (gN%3===bN%3) ? 6 : 3, "Nature"],
+        ["Bhakoot", 7, [1,5,7,11].includes((gR-bR+12)%12) ? 0 : 7, "Rashi axis"],
+        ["Nadi", 8, (gN%3!==bN%3) ? 8 : 0, "Constitution"]
+      ];
+      const total = rows.reduce((s, r) => s + r[2], 0);
+      document.getElementById("mmSummaryBanner").innerHTML = `<div class="stat-label">Ashta Kuta Score</div><div class="stat-value" style="color:${total>=18?'var(--success)':'var(--danger)'}">${total} / 36</div>`;
+      document.getElementById("mmTableBody").innerHTML = rows.map(r => `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+    }
+
+    function renderKPTab() {
+      const kpNum = Math.min(249, Math.max(1, parseInt(document.getElementById("kpNumberInput").value, 10) || 108));
+      const lon = ((kpNum - 1) / 249) * 360;
+      const rashi = Math.floor(lon / 30);
+      const nakIdx = Math.floor(lon / (360 / 27));
+      document.getElementById("kpHoraryBadge").textContent = `KP #${kpNum}`;
+      document.getElementById("kpLinkedName").textContent = document.getElementById("inputName").value || "Client";
+      document.getElementById("kpLordStrip").innerHTML = [
+        ["Horary Lagna", `${RASHIS[state.lang][rashi]} ${toDMS(lon % 30)}`],
+        ["Rasi Lord", PLANET_NAMES[state.lang][RASHI_LORDS[rashi]]],
+        ["Star Lord", PLANET_NAMES[state.lang][VIMSHOTTARI_LORDS[nakIdx % 9]]],
+        ["Sub Lord", PLANET_NAMES[state.lang][VIMSHOTTARI_LORDS[(nakIdx + kpNum) % 9]]]
+      ].map(([l,v]) => `<div class="stat-box"><div class="stat-label">${l}</div><div class="stat-value">${v}</div></div>`).join("");
+      renderSouthGrid("kpNatalGrid", state.chart.bodies, 1, { centerTitle: "Natal D1" });
+      const prashnaBodies = JSON.parse(JSON.stringify(state.transit.bodies));
+      prashnaBodies.La = { ...prashnaBodies.La, lon, rashi };
+      renderSouthGrid("kpPrashnaGrid", prashnaBodies, 1, { centerTitle: `KP #${kpNum}` });
+    }
+
+    function updatePrintMeta() {
+      const ayan = document.getElementById("inputAyanamsa").value;
+      const mode = document.getElementById("printModeSelect").value;
+      document.body.classList.toggle("print-client", mode === "client");
+      document.getElementById("printVersionLabel").textContent = APP_VERSION;
+      document.getElementById("printMetaTop").textContent = `Channel: ${APP_CHANNEL} | Ayanamsa: ${ayan} | Mode: ${mode === "client" ? "Client-Safe" : "Practitioner"}`;
+      document.getElementById("printTimestamp").textContent = `Generated: ${new Date().toLocaleString("en-IN")}`;
+    }
+
+    function updateAll() {
+      const name = document.getElementById("inputName").value.trim() || "Client";
+      const dob = document.getElementById("inputDob").value || "1990-05-15";
+      const time = document.getElementById("inputTime").value || "08:30";
+      const place = document.getElementById("inputPlace").value.trim() || "Bengaluru, India";
+      const lat = parseFloat(document.getElementById("inputLat").value) || 12.9716;
+      const lon = parseFloat(document.getElementById("inputLon").value) || 77.5946;
+      const ayan = document.getElementById("inputAyanamsa").value || "Lahiri";
+
+      document.getElementById("versionBadge").textContent = `${APP_VERSION} • ${APP_CHANNEL}`;
+      document.getElementById("adminVersionVal").textContent = APP_VERSION;
+      document.getElementById("birthSummaryLine").textContent = `${name} • ${dob} • ${time} • ${place}`;
+      const td = document.getElementById("transitDateInput");
+      if (!td.value) td.value = new Date().toISOString().slice(0, 10);
+
+      state.chart = computePositions(dob, time, lat, lon, ayan);
+      state.transit = computePositions(td.value, "12:00", lat, lon, ayan);
+
+      renderHub();
+      renderChartsTab();
+      renderPanchangTab();
+      renderTaraBalaTab();
+      renderMatchMaking();
+      renderKPTab();
+      refreshVaultUI();
+      updatePrintMeta();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + tabId));
+      if (tabId === "panchang") renderPanchangTab();
+      if (tabId === "charts") renderChartsTab();
+      if (tabId === "tarabala") renderTaraBalaTab();
+      if (tabId === "matchmaking") renderMatchMaking();
+      if (tabId === "kp") renderKPTab();
+    }
+
+    function applyTheme(isDay) {
+      document.body.classList.toggle("day-mode", isDay);
+      document.getElementById("themeToggleBtn").textContent = isDay ? "🌙 Night" : "☀️ Day";
+      try { localStorage.setItem(THEME_KEY, isDay ? "day" : "night"); } catch {}
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      registerServiceWorkerSafe();
+      updateFolderStatusUI();
+
+      document.querySelector(".tab-bar").addEventListener("click", (e) => {
+        const btn = e.target.closest(".tab-btn");
+        if (btn && btn.dataset.tab) switchTab(btn.dataset.tab);
+      });
+
+      document.getElementById("dashaAccordionContainer").addEventListener("toggle", (e) => {
+        const det = e.target;
+        if (!det || det.tagName !== "DETAILS" || !det.open || det.dataset.loaded === "1") return;
+        const childWrap = det.querySelector(":scope > .dasha-children");
+        if (childWrap) {
+          childWrap.innerHTML = renderDashaChildrenHtml(det.dataset.lord, parseFloat(det.dataset.start), parseFloat(det.dataset.dur), parseInt(det.dataset.level, 10) + 1, det.dataset.chain, Date.now(), state.lang);
+          det.dataset.loaded = "1";
+        }
+      }, true);
+
+      let savedTheme = "night";
+      try { savedTheme = localStorage.getItem(THEME_KEY) || "night"; } catch {}
+      applyTheme(savedTheme === "day");
+
+      let savedEpheMode = "auto";
+      try { savedEpheMode = localStorage.getItem(EPHE_MODE_KEY) || "auto"; } catch {}
+      const epheModeSelect = document.getElementById("epheEngineModeSelect");
+      if (epheModeSelect) {
+        epheModeSelect.value = savedEpheMode;
+        epheModeSelect.addEventListener("change", (e) => {
+          try { localStorage.setItem(EPHE_MODE_KEY, e.target.value); } catch {}
+          checkLocalEphemerisFiles(true);
+        });
+      }
+      const recheckEpheBtn = document.getElementById("recheckEpheBtn");
+      if (recheckEpheBtn) {
+        recheckEpheBtn.addEventListener("click", () => checkLocalEphemerisFiles(true));
+      }
+      checkLocalEphemerisFiles(false);
+
+      document.getElementById("themeToggleBtn").addEventListener("click", () => applyTheme(!document.body.classList.contains("day-mode")));
+      document.getElementById("birthToggleBar").addEventListener("click", () => {
+        const collapsed = document.getElementById("birthDetailsCard").classList.toggle("collapsed");
+        document.getElementById("birthChevron").textContent = collapsed ? "▼ Expand" : "▲ Collapse";
+      });
+      document.getElementById("scriptSelect").addEventListener("change", (e) => {
+        state.lang = e.target.value;
+        ["tbJanmaSelect","tbTransitSelect","mmGroomNak","mmBrideNak","mmGroomRashi","mmBrideRashi"].forEach(id => { document.getElementById(id).innerHTML = ""; });
+        updateAll();
+      });
+      document.getElementById("printModeSelect").addEventListener("change", updatePrintMeta);
+      document.getElementById("printBtn").addEventListener("click", () => {
+        updatePrintMeta();
+        showToast('In the PDF dialog, save into your "Jyotish Hub" folder.');
+        window.print();
+      });
+      document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+        const blob = new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "index.html";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+        showToast("Downloaded index.html");
+      });
+      document.getElementById("calculateBtn").addEventListener("click", () => { updateAll(); showToast("Chart updated."); });
+      document.getElementById("transitToggle").addEventListener("change", renderChartsTab);
+      document.getElementById("transitDateInput").addEventListener("change", updateAll);
+      document.getElementById("liveTickBtn").addEventListener("click", (e) => {
+        state.liveTick = !state.liveTick;
+        e.target.textContent = state.liveTick ? "⏸ Pause Live" : "▶ Live Tick";
+        renderPanchangTab();
+      });
+      document.getElementById("nowTickBtn").addEventListener("click", () => {
+        const now = new Date();
+        document.getElementById("istSlider").value = now.getHours() * 60 + now.getMinutes();
+        state.liveTick = true;
+        renderPanchangTab();
+      });
+      document.getElementById("istSlider").addEventListener("input", () => { state.liveTick = false; renderPanchangTab(); });
+      ["arcRahu","arcYama","arcGulika","arcBrahma","arcAbhijit"].forEach(id => document.getElementById(id).addEventListener("change", renderPanchangTab));
+      ["tbJanmaSelect","tbTransitSelect"].forEach(id => document.getElementById(id).addEventListener("change", renderTaraBalaTab));
+      ["mmGroomNak","mmGroomRashi","mmBrideNak","mmBrideRashi"].forEach(id => document.getElementById(id).addEventListener("change", renderMatchMaking));
+      document.getElementById("kpNumberInput").addEventListener("input", renderKPTab);
+      document.getElementById("kpLinkProfileSelect").addEventListener("change", renderKPTab);
+      document.getElementById("savePrashnaBtn").addEventListener("click", () => document.getElementById("saveProfileBtn").click());
+
+      document.getElementById("saveProfileBtn").addEventListener("click", () => {
+        const list = loadProfiles(), obj = currentProfileObject();
+        const idx = list.findIndex(p => p.name.toLowerCase() === obj.name.toLowerCase() && p.dob === obj.dob);
+        if (idx >= 0) list[idx] = obj; else list.push(obj);
+        saveProfiles(list); refreshVaultUI(); showToast(`Saved: ${obj.name}`);
+      });
+      document.getElementById("loadProfileBtn").addEventListener("click", () => {
+        const p = loadProfiles()[+document.getElementById("profileSelect").value];
+        if (p) { applyProfileObject(p); showToast(`Loaded: ${p.name}`); }
+      });
+      document.getElementById("deleteProfileBtn").addEventListener("click", () => {
+        const list = loadProfiles(), idx = +document.getElementById("profileSelect").value;
+        if (list[idx]) { const r = list.splice(idx, 1)[0]; saveProfiles(list); refreshVaultUI(); showToast(`Deleted: ${r.name}`); }
+      });
+      document.getElementById("chooseFolderBtn").addEventListener("click", async () => {
+        jyotishDirHandle = null;
+        const dir = await ensureJyotishFolderHandle();
+        if (dir) showToast(`Linked "${JYOTISH_FOLDER_NAME}" folder.`);
+        else showToast("Folder picker unavailable or cancelled; using Downloads fallback.");
+      });
+      document.getElementById("exportJsonBtn").addEventListener("click", async () => {
+        const p = currentProfileObject();
+        const safeName = (p.name || "profiles").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+        await saveJsonToJyotishFolder(`profiles_${safeName}.json`, JSON.stringify(loadProfiles(), null, 2));
+      });
+      document.getElementById("importJsonInput").addEventListener("change", (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const inc = JSON.parse(reader.result); if (!Array.isArray(inc)) throw new Error();
+            saveProfiles(inc); refreshVaultUI(); showToast(`Imported ${inc.length} profiles.`);
+          } catch { showToast("Invalid JSON file."); }
+        };
+        reader.readAsText(file); e.target.value = "";
+      });
+      document.getElementById("copyWhatsAppBtn").addEventListener("click", () => {
+        const p = currentProfileObject();
+        const msg = `Jyotish Hub ${APP_VERSION} — ${p.name} (${p.dob} ${p.time}) | Lagna: ${RASHIS[state.lang][state.chart.lagnaRashi]} | Moon: ${NAKSHATRAS[state.lang][state.chart.bodies.Mo.nakIndex]}`;
+        const ta = document.createElement("textarea"); ta.value = msg; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); showToast("Summary copied!"); } catch {}
+        document.body.removeChild(ta);
+      });
+      document.getElementById("adminUnlockBtn").addEventListener("click", () => {
+        if (document.getElementById("adminPinInput").value === "1080") {
+          document.getElementById("adminContent").style.display = "block";
+          document.getElementById("adminLockBox").style.display = "none";
+          showToast("Admin unlocked.");
+        } else showToast("Incorrect PIN.");
+      });
+      document.getElementById("adminResetBtn").addEventListener("click", () => { saveProfiles([]); refreshVaultUI(); showToast("Vault cleared."); });
+
+      updateAll();
+
+      state.tickTimer = setInterval(() => {
+        if (!state.liveTick) return;
+        const now = new Date();
+        const mins = now.getHours() * 60 + now.getMinutes();
+        const secs = now.getSeconds();
+        const timeStrLive = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(secs).padStart(2,"0")} IST`;
+        document.getElementById("istSlider").value = mins;
+        document.getElementById("istReadout").textContent = timeStrLive;
+        const cTime = document.getElementById("panchangCenterTime");
+        if (cTime) cTime.textContent = timeStrLive;
+        const needle = document.getElementById("panchangNeedle");
+        if (needle) needle.setAttribute("transform", `rotate(${((secs / 60) * 360).toFixed(2)} 180 180)`);
+      }, 1000);
+    });
+  })();
+  </script>
+</body>
+</html>
